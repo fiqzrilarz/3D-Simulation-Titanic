@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8"><title>3D Simulation Titanic</title>
+<meta name="claude:search" content="Model 3D interaktif kapal RMS Titanic dengan simulasi pelanggaran iceberg dan tenggelamnya kapal. Pengguna memutar kapal, membuka keratan rentas, memilih bahagian kapal dan memainkan garis masa 23:40 hingga 02:20. Interactive 3D Titanic ship model and iceberg sinking simulation, black hull and buff funnels on a dark sea.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Federo;src:url(assets/fonts/federo-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Alegreya Sans";font-weight:400;src:url(assets/fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Alegreya Sans";font-weight:700;src:url(assets/fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--ink:#f3ecdc;--dim:#c3bba9;--bg:#121315;--pan:rgba(18,19,21,.9);--ln:#45433d;--red:#cf3427;--buff:#d99a55}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 "Alegreya Sans","Segoe UI",sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#gl:active{cursor:grabbing}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid var(--ln);background:var(--pan);border-radius:4px;padding:6px 14px;white-space:nowrap}
+button:hover{border-color:var(--buff)}:focus-visible{outline:3px solid var(--buff);outline-offset:2px}button[aria-pressed=true]{background:var(--ink);color:#15161a;border-color:var(--ink)}
+header{position:fixed;inset:0 0 auto;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 16px;pointer-events:none;z-index:3}header>*{pointer-events:auto}
+h1{font:400 32px/1.05 Federo,"Gill Sans",sans-serif;margin:0;text-shadow:0 1px 10px rgba(0,0,0,.7);pointer-events:none}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}
+.seg button[data-m=sim][aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.panel{position:fixed;inset:auto 0 0;background:var(--pan);border-top:3px solid var(--red);z-index:3;padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+[data-mode=explore] #simp,[data-mode=sim] #exp{display:none}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px}.row::-webkit-scrollbar{display:none}.row button{flex:none}
+#exp{display:grid;gap:8px}@media(min-width:1000px){#exp{grid-template-columns:minmax(0,4fr) minmax(0,9fr);column-gap:32px}#card{grid-row:span 2}#exp .row{flex-wrap:wrap}}h2{font:400 22px/1.15 Federo,"Gill Sans",sans-serif;margin:0 0 3px}p{margin:0;max-width:70ch;color:var(--dim)}
+#simp{display:grid;gap:8px 24px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-content:start}#clk{font:400 34px/1 Federo,sans-serif;font-variant-numeric:tabular-nums;color:var(--buff)}#now p{min-height:2.9em;grid-column:1/-1}
+#dia{width:100%;height:104px;display:block;border-radius:3px;background:#1d2a30}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 0}dt{font-size:14px;line-height:1.2;color:var(--dim)}dd{margin:0;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
+#bar{grid-column:1/-1;display:flex;gap:8px;align-items:center}#bar .tl{flex:1;position:relative;height:44px}#seek{width:100%;height:44px;margin:0;accent-color:var(--red);position:relative;background:none;cursor:pointer}#ticks{position:absolute;inset:auto 8px 3px;height:7px}#ticks i{position:absolute;width:2px;height:7px;background:var(--buff)}
+select{min-height:44px;background:var(--bg);border:1px solid var(--ln);border-radius:4px;padding:0 8px;font-size:16px}#play{background:var(--red);border-color:var(--red);min-width:78px;font-weight:700}
+#cams{grid-column:1/-1}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}.tag,.ctag{position:absolute;left:0;top:0}.tag{pointer-events:auto;min-height:30px;padding:2px 10px;font-size:14px;margin-top:-6px;background:rgba(18,19,21,.78)}.tag::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:var(--ink)}.ctag{font-size:13px;line-height:1.1;text-align:center;width:62px;text-shadow:0 1px 3px #000}
+#refsheet{position:fixed;inset:0;z-index:5;background:#f3ecdc;color:#17181b;overflow:auto;padding:20px max(5vw,16px) 48px}#refsheet>div{max-width:1100px;margin:auto}#refsheet p{color:#45423b}#refsheet h2{font-size:26px;margin:28px 0 10px}#refsheet .hd{display:flex;justify-content:space-between;align-items:center;gap:16px;position:sticky;top:-20px;background:#f3ecdc;padding:10px 0;border-bottom:3px solid var(--red)}#refsheet .hd h2{margin:0;font-size:32px}#closeref{background:#17181b;color:#fff}
+#dims{list-style:none;padding:0;margin:0;display:grid;gap:9px}#dims li{display:grid;grid-template-columns:1fr auto;gap:0 12px}#dims em{grid-column:1/-1;height:9px;background:#17181b}#dims li:last-child em{background:#5aa5b8}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 48px}#refs{padding-left:1.2em;margin:0}#refs li,.acc li{margin-bottom:10px}#refs a{color:#8e1c12;font-weight:700;overflow-wrap:anywhere}.acc{padding-left:1.2em;margin:0;max-width:70ch}
+#load{position:fixed;inset:0;display:grid;place-content:center;z-index:9;background:var(--bg);font:400 26px Federo,sans-serif;text-align:center;padding:20px}
+@media(max-width:760px){header{padding:8px 12px}h1{font-size:32px;width:100%}header button{padding:4px 11px}.panel{padding-top:10px}#simp{grid-template-columns:minmax(0,1fr);gap:7px}#dia{height:74px}#clk{font-size:28px}h2{font-size:20px}dd{font-size:16px}#exp p{max-height:8.8em;overflow:auto}#now p{font-size:15px;min-height:4.3em}#prev,#next{padding:6px 10px}#bar{flex-wrap:wrap}#bar .tl{order:-1;flex:0 0 100%}#speed{margin-left:auto}}
+@media(max-height:560px){#dia{height:60px}#now p{min-height:0}h1{font-size:24px;width:auto}#exp p{max-height:4.4em;overflow:auto}}
+</style></head>
+<body data-mode="explore">
+<canvas id="gl" aria-label="Model 3D RMS Titanic. Seret untuk memutar, cubit atau skrol untuk zum."></canvas>
+<div id="tags"></div>
+<header><h1>3D Simulation Titanic</h1>
+<div class="seg" role="group" aria-label="Mod"><button data-m="explore">Kaji kapal</button><button data-m="sim">Pelanggaran</button></div>
+<button id="openref">Rujukan</button></header>
+<section class="panel" id="exp" aria-label="Bahagian kapal">
+<div id="card" aria-live="polite"><h2 id="ph"></h2><p id="pt"></p></div>
+<div class="row" id="parts"></div>
+<div class="row"><button id="t-cut">Keratan</button><button id="t-night">Malam</button><button id="t-sea">Laut</button><button id="t-label">Label</button></div>
+</section>
+<section class="panel" id="simp" aria-label="Simulasi">
+<div id="now"><span id="clk"></span><h2 id="et" aria-live="polite"></h2><p id="ex"></p></div>
+<div><canvas id="dia" aria-label="Rajah petak kedap air dan paras air"></canvas>
+<dl><div><dt>Tunduk haluan</dt><dd id="g1"></dd></div><div><dt>Senget</dt><dd id="g2"></dd></div><div><dt>Bot dilancarkan</dt><dd id="g3"></dd></div><div><dt id="g4l"></dt><dd id="g4"></dd></div></dl></div>
+<div id="bar"><button id="play"></button><button id="prev" aria-label="Peristiwa sebelumnya">Undur</button><button id="next" aria-label="Peristiwa berikutnya">Maju</button><div class="tl"><div id="ticks"></div><input id="seek" type="range" min="0" max="1000" step="0.5" aria-label="Garis masa"></div>
+<select id="speed" aria-label="Kelajuan"><option value="auto">Laju auto</option><option value="1">1× sebenar</option><option value="10">10×</option><option value="60">60×</option><option value="300">300×</option></select></div>
+<div class="row" id="cams"><button data-v="auto">Sinematik</button><button data-v="cut">Keratan air masuk</button><button data-v="under">Bawah air</button><button data-v="bridge">Anjungan</button><button data-v="side">Sisi</button><button data-v="stern">Buritan</button><button data-v="free">Bebas</button></div>
+</section>
+<section id="refsheet" hidden aria-label="Rujukan dan ketepatan"><div>
+<div class="hd"><h2>Rujukan dan ketepatan</h2><button id="closeref">Tutup</button></div>
+<div class="two"><div><h2>Ukuran yang digunakan</h2><ul id="dims"></ul></div>
+<div><h2>Apa yang tepat, apa yang anggaran</h2><ul class="acc">
+<li><b>Diukur atau dikira daripada sumber:</b> ukuran utama, tinggi setiap dek, panjang 16 petak, kedudukan corong, tiang, bot dan kren, bilangan dandang, masa bot, serta sudut tunduk dan senget hingga 02:15.</li>
+<li><b>Dianggarkan:</b> lengkung badan kapal antara ukuran yang diketahui, susunan kabin dalam keratan, perabot, kedudukan tepat setiap ventilator dan tingkap.</li>
+<li><b>Rekonstruksi:</b> paras air antara keterangan saksi, laluan ais selepas sentuhan, bentuk ais, serta gerakan selepas 02:15.</li>
+<li><b>Masih dibahaskan:</b> sudut ketika kapal patah (sumber memberi kira-kira 11° hingga 23°; model ini menggunakan 16°), bilangan bilah kipas tengah, dan tempoh antara amaran dengan pelanggaran. Laporan British memberi 37 saat; beberapa penyelidik berpendapat ia lebih singkat.</li>
+<li><b>Dilebihkan supaya nampak:</b> bukaan pada badan kapal digambar lebih lebar daripada sebenar, dan malam dicerahkan. Malam itu tiada bulan.</li></ul></div></div>
+<h2>Sumber</h2><ol id="refs"></ol></div></section>
+<div id="load">Sedang membina kapal…</div>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/OrbitControls.js"></script>
+<script src="vendor/three/Water.js"></script>
+<script src="js/ship.js"></script><script src="js/data.js"></script><script src="js/app.js"></script>
+<script>if(!window.T1912)(document.getElementById('load')||{}).textContent='Model 3D tidak dapat dimuatkan. Pelayar ini perlu menyokong WebGL.'</script>
+</body></html>
